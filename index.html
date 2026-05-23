@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Ticket Booking</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); min-height: 100vh; color: white; }
+        
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        header { text-align: center; padding: 30px 0; }
+        header h1 { font-size: 2.5em; margin-bottom: 10px; color: #e94560; }
+        header p { font-size: 1.2em; color: #a0a0a0; }
+        
+        .movie-section { background: rgba(255,255,255,0.1); border-radius: 15px; padding: 25px; margin: 20px 0; }
+        .movie-section h2 { margin-bottom: 20px; color: #0f3460; background: white; padding: 15px; border-radius: 10px; }
+        
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: bold; color: #e94560; }
+        .form-group select, .form-group input { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 16px; background: white; color: #333; }
+        
+        .date-picker { display: flex; gap: 10px; flex-wrap: wrap; }
+        .date-option { padding: 10px 20px; border: 2px solid #e94560; border-radius: 8px; cursor: pointer; transition: all 0.3s; background: transparent; color: white; }
+        .date-option:hover, .date-option.selected { background: #e94560; color: white; transform: scale(1.05); }
+        
+        .showtimes { display: flex; gap: 15px; flex-wrap: wrap; margin-top: 15px; }
+        .time-option { padding: 12px 25px; border: 2px solid #0f3460; border-radius: 8px; cursor: pointer; background: rgba(15, 52, 96, 0.5); color: white; transition: all 0.3s; }
+        .time-option:hover, .time-option.selected { background: #0f3460; border-color: #e94560; transform: scale(1.05); }
+        
+        .screen { background: #e94560; height: 60px; margin: 30px 0 20px; border-radius: 10px 10px 50% 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2em; }
+        
+        .seats-container { display: flex; justify-content: center; margin: 20px 0; overflow-x: auto; }
+        .seats { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; max-width: 500px; }
+        .seat { width: 35px; height: 35px; border: 2px solid #a0a0a0; border-radius: 5px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; transition: all 0.3s; }
+        .seat:hover:not(.occupied) { transform: scale(1.2); border-color: #e94560; }
+        .seat.selected { background: #e94560; border-color: #e94560; color: white; }
+        .seat.occupied { background: #333; border-color: #333; color: #666; cursor: not-allowed; }
+        .seat.available { background: transparent; color: white; }
+        
+        .legend { display: flex; justify-content: center; gap: 30px; margin: 20px 0; flex-wrap: wrap; }
+        .legend-item { display: flex; align-items: center; gap: 8px; }
+        .legend-seat { width: 25px; height: 25px; border-radius: 4px; }
+        .legend-seat.available { background: transparent; border: 2px solid #a0a0a0; }
+        .legend-seat.selected { background: #e94560; border: 2px solid #e94560; }
+        .legend-seat.occupied { background: #333; border: 2px solid #333; }
+        
+        .summary { background: rgba(15, 52, 96, 0.8); border-radius: 15px; padding: 25px; margin: 30px 0; }
+        .summary h3 { color: #e94560; margin-bottom: 15px; }
+        .summary-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .detail-item { background: rgba(255,255,255,0.1); padding: 15px; border-radius: 8px; }
+        .detail-label { color: #a0a0a0; font-size: 0.9em; }
+        .detail-value { font-size: 1.2em; font-weight: bold; margin-top: 5px; }
+        
+        .total { font-size: 1.5em; color: #e94560; font-weight: bold; margin-top: 15px; padding-top: 15px; border-top: 2px solid rgba(255,255,255,0.2); }
+        
+        .book-btn { background: linear-gradient(135deg, #e94560 0%, #0f3460 100%); color: white; border: none; padding: 15px 40px; font-size: 18px; border-radius: 50px; cursor: pointer; width: 100%; margin-top: 20px; transition: all 0.3s; font-weight: bold; }
+        .book-btn:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(233, 69, 96, 0.3); }
+        .book-btn:disabled { background: #666; cursor: not-allowed; opacity: 0.6; }
+        
+        .payment-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; }
+        .payment-content { background: white; color: #333; border-radius: 15px; padding: 30px; max-width: 500px; width: 90%; max-height: 90vh; overflow-y: auto; }
+        .payment-content h2 { color: #e94560; margin-bottom: 20px; }
+        .payment-form input { margin-bottom: 15px; }
+        .close-btn { background: #666; margin-top: 10px; }
+        
+        @media (max-width: 768px) {
+            header h1 { font-size: 1.8em; }
+            .seats { grid-template-columns: repeat(8, 1fr); }
+            .seat { width: 30px; height: 30px; font-size: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎬 Movie Ticket Booking</h1>
+            <p>Book your tickets easily and enjoy the show!</p>
+        </header>
+
+        <div class="movie-section">
+            <h2>🎥 Select Movie</h2>
+            <div class="form-group">
+                <select id="movie">
+                    <option value="">Choose a movie...</option>
+                    <option value="Avengers: Secret Wars">Avengers: Secret Wars - ₹180</option>
+                    <option value="Jawan 2">Jawan 2 - ₹150</option>
+                    <option value="Pathan 2">Pathan 2 - ₹140</option>
+                    <option value="Brahmastra 2">Brahmastra 2 - ₹160</option>
+                    <option value="KGF 3">KGF 3 - ₹170</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>📅 Select Date</label>
+                <div class="date-picker" id="datePicker"></div>
+            </div>
+
+            <div class="form-group">
+                <label>🕐 Select Showtime</label>
+                <div class="showtimes" id="showtimes">
+                    <div class="time-option" data-time="10:00 AM">10:00 AM</div>
+                    <div class="time-option" data-time="1:30 PM">1:30 PM</div>
+                    <div class="time-option" data-time="5:00 PM">5:00 PM</div>
+                    <div class="time-option" data-time="8:30 PM">8:30 PM</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>🎭 Select Seats</label>
+                <div class="screen">SCREEN THIS WAY</div>
+                <div class="seats-container">
+                    <div class="seats" id="seats"></div>
+                </div>
+                <div class="legend">
+                    <div class="legend-item"><div class="legend-seat available"></div> Available</div>
+                    <div class="legend-item"><div class="legend-seat selected"></div> Selected</div>
+                    <div class="legend-item"><div class="legend-seat occupied"></div> Occupied</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="summary">
+            <h3>📋 Booking Summary</h3>
+            <div class="summary-details">
+                <div class="detail-item">
+                    <div class="detail-label">Movie</div>
+                    <div class="detail-value" id="summaryMovie">-</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Date & Time</div>
+                    <div class="detail-value" id="summaryDateTime">-</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Seats</div>
+                    <div class="detail-value" id="summarySeats">-</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Price per Ticket</div>
+                    <div class="detail-value" id="summaryPrice">₹0</div>
+                </div>
+            </div>
+            <div class="total" id="total">Total: ₹0</div>
+            <button class="book-btn" id="bookBtn" disabled onclick="showPayment()">Proceed to Payment</button>
+        </div>
+    </div>
+
+    <div class="payment-modal" id="paymentModal">
+        <div class="payment-content">
+            <h2>💳 Payment Details</h2>
+            <div class="summary-details">
+                <div class="detail-item">
+                    <div class="detail-label">Total Amount</div>
+                    <div class="detail-value" id="paymentAmount" style="color: #e94560;">₹0</div>
+                </div>
+            </div>
+            <form class="payment-form" onsubmit="confirmBooking(event)">
+                <input type="text" placeholder="Card Number" required style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px;">
+                <input type="text" placeholder="Name on Card" required style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px;">
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" placeholder="MM/YY" required style="flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px;">
+                    <input type="text" placeholder="CVV" required style="flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px;">
+                </div>
+                <button type="submit" class="book-btn">Pay & Book Tickets</button>
+                <button type="button class="book-btn close-btn" onclick="closePayment()">Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const seatsGrid = document.getElementById('seats');
+        const rows = 8, cols = 10;
+        let selectedSeats = [];
+        let selectedDate = null;
+        let selectedTime = null;
+        let moviePrice = 0;
+        
+        // Generate dates for next 7 days
+        const datePicker = document.getElementById('datePicker');
+        for (let i = 0; i < 7; i++) {
+            const date = new Date();
+            date.setDate(date.getDate() + i);
+            const dayName = date.toLocaleDateString('en-IN', { weekday: 'short' });
+            const dayNum = date.getDate();
+            const month = date.toLocaleDateString('en-IN', { month: 'short' });
+            
+            const btn = document.createElement('button');
+            btn.className = 'date-option' + (i === 0 ? ' selected' : '');
+            btn.textContent = `${dayName} ${dayNum} ${month}`;
+            btn.onclick = () => selectDate(btn, date);
+            datePicker.appendChild(btn);
+        }
+
+        function selectDate(btn, date) {
+            document.querySelectorAll('.date-option').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedDate = date.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            updateSummary();
+        }
+
+        document.querySelectorAll('.time-option').forEach(option => {
+            option.onclick = () => {
+                document.querySelectorAll('.time-option').forEach(o => o.classList.remove('selected'));
+                option.classList.add('selected');
+                selectedTime = option.dataset.time;
+                updateSummary();
+            };
+        });
+
+        // Create seats
+        const occupiedSeats = new Set(['C3', 'C4', 'D3', 'D4', 'E5', 'E6', 'F2', 'F7']);
+        for (let row = 0; row < rows; row++) {
+            for (let col = 0; col < cols; col++) {
+                const seatNum = `${String.fromCharCode(65 + row)}${col + 1}`;
+                const seat = document.createElement('div');
+                seat.className = 'seat available';
+                seat.textContent = seatNum;
+                
+                if (occupiedSeats.has(seatNum)) {
+                    seat.classList.add('occupied');
+                } else {
+                    seat.onclick = () => toggleSeat(seat, seatNum);
+                }
+                
+                seatsGrid.appendChild(seat);
+            }
+        }
+
+        function toggleSeat(seat, seatNum) {
+            if (seat.classList.contains('selected')) {
+                seat.classList.remove('selected');
+                selectedSeats = selectedSeats.filter(s => s !== seatNum);
+            } else {
+                seat.classList.add('selected');
+                selectedSeats.push(seatNum);
+            }
+            updateSummary();
+        }
+
+        document.getElementById('movie').addEventListener('change', function() {
+            const match = this.value.match(/₹(\d+)/);
+            moviePrice = match ? parseInt(match[1]) : 0;
+            updateSummary();
+        });
+
+        function updateSummary() {
+            const movie = document.getElementById('movie').value;
+            const seatsEl = document.getElementById('summarySeats');
+            const priceEl = document.getElementById('summaryPrice');
+            const totalEl = document.getElementById('total');
+            const bookBtn = document.getElementById('bookBtn');
+            
+            document.getElementById('summaryMovie').textContent = movie || '-';
+            document.getElementById('summaryDateTime').textContent = selectedDate && selectedTime ? `${selectedDate} • ${selectedTime}` : '-';
+            
+            seatsEl.textContent = selectedSeats.length ? selectedSeats.join(', ') : '-';
+            priceEl.textContent = moviePrice ? `₹${moviePrice}` : '₹0';
+            
+            const total = selectedSeats.length * moviePrice;
+            totalEl.textContent = `Total: ₹${total}`;
+            
+            bookBtn.disabled = !(movie && selectedDate && selectedTime && selectedSeats.length);
+            
+            if (selectedSeats.length) {
+                document.getElementById('paymentAmount').textContent = `₹${total}`;
+            }
+        }
+
+        function showPayment() {
+            document.getElementById('paymentModal').style.display = 'flex';
+        }
+
+        function closePayment() {
+            document.getElementById('paymentModal').style.display = 'none';
+        }
+
+        function confirmBooking(e) {
+            e.preventDefault();
+            alert(`🎉 Booking Confirmed!\n\nMovie: ${document.getElementById('movie').value}\nDate: ${selectedDate}\nTime: ${selectedTime}\nSeats: ${selectedSeats.join(', ')}\nTotal Paid: ₹${selectedSeats.length * moviePrice}\n\nEnjoy the show!`);
+            closePayment();
+            location.reload();
+        }
+    </script>
+</body>
+</html>
